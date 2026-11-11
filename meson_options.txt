@@ -53,10 +53,10 @@ option('vapi',
     value: true,
     description: 'Enable Vala bindings.'
 )
-option('gtk-layer-shell',
+option('wayland',
     type: 'feature',
     value: 'auto',
-    description: 'Use gtk-layer-shell to allow correct popup and event handling under Wayland.'
+    description: 'Enable Wayland support.'
 )
 option('kbd-layout-controller',
     type: 'feature',
