@@ -61,6 +61,7 @@ typedef struct
     GDBusConnection *connection;
 
     GHashTable *object_managers;
+    GHashTable *pending_names;
 
     guint owner_id;
     guint listener_id;
@@ -144,6 +145,9 @@ new_object_manager_created (GObject      *object,
 
     error = NULL;
 
+    g_object_get (object, "name", &name, NULL);
+    g_hash_table_remove (priv->pending_names, name);
+
     obj_mgr = xapp_object_manager_client_new_finish (res,
                                                      &error);
 
@@ -151,10 +155,9 @@ new_object_manager_created (GObject      *object,
     {
         g_warning ("Couldn't create object manager for bus name: %s", error->message);
         g_error_free (error);
+        g_free (name);
         return;
     }
-
-    g_object_get (obj_mgr, "name", &name, NULL);
 
     DEBUG("Object manager added for new bus name: '%s'", name);
 
@@ -199,10 +202,21 @@ add_object_manager_for_name (XAppStatusIconMonitor *self,
     XAppStatusIconMonitorPrivate *priv = xapp_status_icon_monitor_get_instance_private (self);
     gchar **name_parts = NULL;
 
+    /* An icon can be reported twice when the monitor starts after it: by
+     * ListNames, and by NameOwnerChanged as the icon claims its name. */
+    if (g_hash_table_contains (priv->object_managers, name) ||
+        g_hash_table_contains (priv->pending_names, name))
+    {
+        DEBUG ("Object manager already exists or is being created for bus name: '%s'", name);
+        return;
+    }
+
     name_parts = g_strsplit (name, ".", -1);
 
     if (g_strv_length (name_parts) == 4)
     {
+        g_hash_table_add (priv->pending_names, g_strdup (name));
+
         xapp_object_manager_client_new (priv->connection,
                                         G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_DO_NOT_AUTO_START,
                                         name,
@@ -416,6 +430,8 @@ xapp_status_icon_monitor_init (XAppStatusIconMonitor *self)
 
     priv->object_managers = g_hash_table_new_full (g_str_hash, g_str_equal,
                                                    g_free, g_object_unref);
+    priv->pending_names = g_hash_table_new_full (g_str_hash, g_str_equal,
+                                                 g_free, NULL);
 
     connect_to_bus (self);
 }
@@ -441,6 +457,8 @@ xapp_status_icon_monitor_dispose (GObject *object)
             g_hash_table_unref (priv->object_managers);
             priv->object_managers = NULL;
         }
+
+        g_clear_pointer (&priv->pending_names, g_hash_table_unref);
 
         if (priv->owner_id > 0)
         {
