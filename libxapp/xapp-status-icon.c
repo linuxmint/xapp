@@ -1158,12 +1158,12 @@ export_icon_interface (XAppStatusIcon *self)
 {
     gint i;
 
-    ensure_object_manager (self);
-
     if (self->priv->interface_skeleton)
     {
         return TRUE;
     }
+
+    ensure_object_manager (self);
 
     self->priv->object_skeleton = xapp_object_skeleton_new (ICON_SUB_PATH);
     self->priv->interface_skeleton = xapp_status_icon_interface_skeleton_new ();
