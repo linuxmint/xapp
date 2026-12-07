@@ -1,3 +1,12 @@
+xapp (3.4.4) adrien; urgency=medium
+
+  [ Michael Webster ]
+  * xapp-icon-chooser-dialog.c: Hide the dialog on response
+  * status-icon-monitor: Don't create a second object manager for a name
+  * status-icon: Only reference the object manager when exporting
+
+ -- Clement Lefebvre <root@linuxmint.com>  Mon, 07 Dec 2026 14:29:26 +0000
+
 xapp (3.4.3) adrien; urgency=medium
 
   * l10n: Update translations
