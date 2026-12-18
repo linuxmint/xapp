@@ -16,12 +16,7 @@ libdeps += dependency('gdk-pixbuf-2.0', version: '>=2.22.0', required: true)
 libdeps += dependency('cairo', required: true)
 libdeps += dependency('x11', required: true)
 
-gtk_layer_shell_dep = dependency('gtk-layer-shell-0', version: '>=0.8', required: get_option('gtk-layer-shell'))
 libxapp_c_args = ['-Wno-declaration-after-statement', '-DG_LOG_DOMAIN="XApp"']
-if gtk_layer_shell_dep.found()
-    libdeps += gtk_layer_shell_dep
-    libxapp_c_args += '-DHAVE_GTK_LAYER_SHELL=1'
-endif
 
 # XAppGtkWindow display-server backends. The X11 backend (the _NET_WM_XAPP_*
 # window properties) is always built; the Wayland backend (the private
@@ -30,11 +25,13 @@ endif
 xapp_backend_sources = [ 'xapp-gtk-window-x11.c' ]
 xapp_wayland_generated = []
 
-wayland_scanner_dep = dependency('wayland-scanner', required: false, native: true)
-wayland_client_dep = dependency('wayland-client', required: false)
-gdk_wayland_dep = dependency('gdk-wayland-3.0', required: false)
+enable_wayland = get_option('wayland')
+gtk_layer_shell_dep = dependency('gtk-layer-shell-0', version: '>=0.8', required: enable_wayland)
+wayland_scanner_dep = dependency('wayland-scanner', required: enable_wayland, native: true)
+wayland_client_dep = dependency('wayland-client', required: enable_wayland)
+gdk_wayland_dep = dependency('gdk-wayland-3.0', required: enable_wayland)
 
-if wayland_scanner_dep.found() and wayland_client_dep.found() and gdk_wayland_dep.found()
+if gtk_layer_shell_dep.found() and wayland_scanner_dep.found() and wayland_client_dep.found() and gdk_wayland_dep.found()
     wayland_scanner = find_program(wayland_scanner_dep.get_variable(pkgconfig: 'wayland_scanner'),
                                    native: true)
 
@@ -51,8 +48,11 @@ if wayland_scanner_dep.found() and wayland_client_dep.found() and gdk_wayland_de
     xapp_wayland_generated = [ xapp_shell_client_header, xapp_shell_code ]
     xapp_backend_sources += 'xapp-gtk-window-wayland.c'
 
+    libdeps += gtk_layer_shell_dep
     libdeps += wayland_client_dep
     libdeps += gdk_wayland_dep
+
+    libxapp_c_args += '-DHAVE_GTK_LAYER_SHELL=1'
     libxapp_c_args += '-DHAVE_WAYLAND=1'
 endif
 
