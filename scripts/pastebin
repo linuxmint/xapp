@@ -26,5 +26,5 @@ if content != "":
         p = subprocess.Popen(['/usr/bin/fpaste'], stdin=subprocess.PIPE)
         p.communicate(content.encode("UTF-8"))
     else:
-        p = subprocess.Popen(['nc', 'termbin.com', '9999'], stdin=subprocess.PIPE)
+        p = subprocess.Popen(['nc', 'paste.c-net.org', '9999'], stdin=subprocess.PIPE)
         p.communicate(content.encode("UTF-8"))
