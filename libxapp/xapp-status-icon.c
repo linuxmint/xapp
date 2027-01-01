@@ -1076,7 +1076,7 @@ on_list_names_completed (GObject      *source,
                          GAsyncResult *res,
                          gpointer      user_data)
 {
-    XAppStatusIcon *self = XAPP_STATUS_ICON(user_data);
+    XAppStatusIcon *self;
     GVariant *result;
     GVariantIter *iter;
     gchar *str;
@@ -1094,7 +1094,7 @@ on_list_names_completed (GObject      *source,
         if (error->code != G_IO_ERROR_CANCELLED)
         {
             g_critical ("XAppStatusIcon: attempt to ListNames failed: %s\n", error->message);
-            use_gtk_status_icon (self);
+            use_gtk_status_icon (XAPP_STATUS_ICON (user_data));
         }
         else
         {
@@ -1104,6 +1104,8 @@ on_list_names_completed (GObject      *source,
         g_error_free (error);
         return;
     }
+
+    self = XAPP_STATUS_ICON (user_data);
 
     g_variant_get (result, "(as)", &iter);
 
@@ -1188,12 +1190,13 @@ on_session_bus_connected (GObject      *source,
                           GAsyncResult *res,
                           gpointer      user_data)
 {
-    XAppStatusIcon *self = XAPP_STATUS_ICON (user_data);
+    XAppStatusIcon *self;
+    GDBusConnection *connection;
     GError *error;
 
     error = NULL;
 
-    self->priv->connection = g_bus_get_finish (res, &error);
+    connection = g_bus_get_finish (res, &error);
 
     if (error != NULL)
     {
@@ -1205,7 +1208,7 @@ on_session_bus_connected (GObject      *source,
             /* If we never get a connection, we use the Gtk icon exclusively, and will never
              * re-try.  FIXME? this is unlikely to happen, so I don't see the point in trying
              * later, as there are probably bigger problems in this case. */
-            use_gtk_status_icon (self);
+            use_gtk_status_icon (XAPP_STATUS_ICON (user_data));
         }
         else
         {
@@ -1215,6 +1218,9 @@ on_session_bus_connected (GObject      *source,
         g_error_free (error);
         return;
     }
+
+    self = XAPP_STATUS_ICON (user_data);
+    self->priv->connection = connection;
 
     complete_icon_setup (self);
 }
@@ -1354,6 +1360,9 @@ xapp_status_icon_dispose (GObject *object)
     g_free (self->priv->tooltip_text);
     g_free (self->priv->label);
     g_free (self->priv->metadata);
+
+    if (self->priv->cancellable != NULL)
+        g_cancellable_cancel (self->priv->cancellable);
 
     g_clear_object (&self->priv->cancellable);
 
